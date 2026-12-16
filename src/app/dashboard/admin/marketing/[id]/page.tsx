@@ -23,7 +23,7 @@ import {
   BASE, CLASSE_CAMPANHA, CLASSE_PECA, PAGINA, ROTULO_CAMPANHA, ROTULO_CANAL, ROTULO_PECA,
   descreverEvento, formatarDataHora, formatarDia, mensagemErro,
   type Arte, type Campanha, type Canal, type ConteudoBlog, type ConteudoEmail, type ConteudoWhatsapp,
-  type Peca, type PecaArte, type PecaTexto,
+  type Evento, type Peca, type PecaArte, type PecaTexto,
 } from '../_lib'
 import { ImagemArte, PreviaBlog, PreviaEmail, PreviaWhatsapp } from '../_previas'
 
@@ -84,6 +84,8 @@ export default function RevisaoCampanhaPage({ params }: { params: Promise<{ id: 
     executar(() => api.post(`${BASE}/pieces/${peca.id}/decision`, { version: peca.version, ...corpo }), sucesso)
 
   const acoes = (peca: Peca) => ({
+    semVolta: peca.revisionRound >= campanha.maxRevisionRounds,
+    volta: campanha.events.find((e) => e.channel === peca.channel && e.action === 'resubmitted'),
     ocupado,
     bloqueada: temaReprovado,
     onReprovar: () => setReprovando(peca),
@@ -206,6 +208,7 @@ export default function RevisaoCampanhaPage({ params }: { params: Promise<{ id: 
               <span className="text-muted-foreground">{formatarDataHora(e.createdAt)}</span>{' '}
               {e.actorName ?? 'Alguém'} {descreverEvento(e)}
               {e.detail.reason && <span className="text-muted-foreground">. Motivo: {e.detail.reason}</span>}
+              {e.detail.note && <span className="text-muted-foreground">. O que mudou: {e.detail.note}</span>}
             </li>
           ))}
         </ul>
@@ -224,13 +227,16 @@ export default function RevisaoCampanhaPage({ params }: { params: Promise<{ id: 
 
 interface Acoes {
   ocupado: boolean
+  /** A peça já voltou o máximo de vezes: os agentes não refazem mais. */
+  semVolta: boolean
+  volta: Evento | undefined
   bloqueada: boolean
   onReprovar: () => void
   onReabrir: () => void
 }
 
 /** Decisão já tomada: mostra quem decidiu e permite reabrir. */
-function Decidida({ peca, ocupado, bloqueada, onReabrir }: { peca: Peca } & Omit<Acoes, 'onReprovar'>) {
+function Decidida({ peca, ocupado, bloqueada, semVolta, onReabrir }: { peca: Peca } & Omit<Acoes, 'onReprovar' | 'volta'>) {
   return (
     <div className={cn('flex flex-wrap items-center justify-between gap-3 rounded-md border p-4 text-sm', CLASSE_PECA[peca.status])}>
       <div>
@@ -239,6 +245,11 @@ function Decidida({ peca, ocupado, bloqueada, onReabrir }: { peca: Peca } & Omit
           {peca.decidedAt && ` em ${formatarDataHora(peca.decidedAt)}`}
         </p>
         {peca.rejectionReason && <p>Motivo: {peca.rejectionReason}</p>}
+        {peca.status === 'rejected' && (
+          <p>{semVolta
+            ? 'Os agentes já refizeram esta peça duas vezes. Reabra para ajustar aqui no painel.'
+            : 'Aguardando os agentes refazerem.'}</p>
+        )}
       </div>
       <Button size="sm" variant="outline" className="text-foreground" disabled={ocupado || bloqueada} onClick={onReabrir}>
         <RotateCcw />Reabrir
@@ -247,7 +258,23 @@ function Decidida({ peca, ocupado, bloqueada, onReabrir }: { peca: Peca } & Omit
   )
 }
 
-function PainelArte({ peca, artes, escolhida, onEscolher, onAprovar, ...acoes }: {
+/** Peça que voltou dos agentes: o que foi pedido, o que mudou e como era antes. */
+function Refeita({ peca, volta, children }: { peca: Peca; volta: Evento | undefined; children?: ReactNode }) {
+  if (!peca.revisionRound) return null
+  return (
+    <div className="space-y-2 rounded-md border bg-muted/50 p-4 text-sm">
+      <p className="font-medium">Refeita pelos agentes ({peca.revisionRound}ª volta)</p>
+      {volta?.detail.rejectedFor && <p>Pedido: {volta.detail.rejectedFor}</p>}
+      <p>O que mudou: {peca.agentNote}</p>
+      <details>
+        <summary className="cursor-pointer">Ver como era antes</summary>
+        <div className="mt-3">{children}</div>
+      </details>
+    </div>
+  )
+}
+
+function PainelArte({ peca, artes: todas, escolhida, onEscolher, onAprovar, ...acoes }: {
   peca: PecaArte
   artes: Arte[]
   escolhida: string | null
@@ -255,10 +282,22 @@ function PainelArte({ peca, artes, escolhida, onEscolher, onAprovar, ...acoes }:
   onAprovar: () => void
 } & Acoes) {
   const [ampliada, setAmpliada] = useState<Arte | null>(null)
+  const artes = todas.filter((a) => a.round === peca.revisionRound)
+  const anteriores = todas.filter((a) => a.round === peca.revisionRound - 1)
   const aberta = peca.status === 'pending' && !acoes.bloqueada
 
   return (
     <div className="space-y-5">
+      <Refeita peca={peca} volta={acoes.volta}>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {anteriores.map((a) => (
+            <figure key={a.id} className="space-y-1">
+              <ImagemArte id={a.id} alt={`${a.label}: ${a.description}`} className="aspect-square w-full rounded-md" />
+              <figcaption>{a.label}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </Refeita>
       <fieldset className="space-y-4">
         <legend className="mb-3 text-sm">Escolha uma arte. Ela aparece na mensagem e no e-mail.</legend>
         <div className="grid gap-5 sm:grid-cols-3">
@@ -286,7 +325,7 @@ function PainelArte({ peca, artes, escolhida, onEscolher, onAprovar, ...acoes }:
       {peca.status === 'pending' ? (
         <div className="flex flex-wrap gap-3">
           <Button disabled={!aberta || acoes.ocupado || !escolhida} onClick={onAprovar}><Check />Aprovar a arte escolhida</Button>
-          <Button variant="outline" disabled={!aberta || acoes.ocupado} onClick={acoes.onReprovar}><X />Reprovar as três</Button>
+          <Button variant="outline" disabled={!aberta || acoes.ocupado} onClick={acoes.onReprovar}><X />{artes.length > 1 ? 'Reprovar todas' : 'Reprovar'}</Button>
         </div>
       ) : <Decidida peca={peca} {...acoes} />}
 
@@ -357,6 +396,16 @@ function PainelTexto({ peca, arteId, campanhaId, parceiro, visivel, onSalvar, on
 
   return (
     <div className="space-y-5">
+      <Refeita peca={peca} volta={acoes.volta}>
+        <dl className="space-y-3">
+          {campos.map(({ nome, rotulo }) => (
+            <div key={nome}>
+              <dt className="text-muted-foreground">{rotulo}</dt>
+              <dd className="whitespace-pre-wrap">{String(acoes.volta?.detail.before?.[nome] ?? '')}</dd>
+            </div>
+          ))}
+        </dl>
+      </Refeita>
       <div className="grid items-start gap-8 lg:grid-cols-2">
         <fieldset disabled={!aberta || acoes.ocupado} className="min-w-0 space-y-4">
           {campos.map(({ nome, rotulo, linhas, ajuda }) => {

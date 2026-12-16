@@ -34,6 +34,8 @@ interface PecaBase<C extends Canal, T> {
   decidedByName: string | null
   decidedAt: string | null
   version: number
+  revisionRound: number
+  agentNote: string | null
 }
 
 export type PecaArte = PecaBase<'art', ConteudoArte>
@@ -43,13 +45,13 @@ export type PecaTexto =
   | PecaBase<'blog', ConteudoBlog>
 export type Peca = PecaArte | PecaTexto
 
-export interface Arte { id: string; label: string; description: string }
+export interface Arte { id: string; label: string; description: string; round: number }
 
 export interface Evento {
   id: string
   channel: Canal | null
   action: string
-  detail: { reason?: string }
+  detail: { reason?: string; note?: string; rejectedFor?: string; before?: Record<string, unknown> }
   actorName: string | null
   createdAt: string
 }
@@ -65,6 +67,7 @@ export interface Campanha {
   themeRejectionReason: string | null
   status: StatusCampanha
   arts: Arte[]
+  maxRevisionRounds: number
   pieces: Peca[]
   events: Evento[]
 }
@@ -114,6 +117,7 @@ const ROTULO_ACAO: Record<string, string> = {
   approved: 'aprovou',
   rejected: 'reprovou',
   reopened: 'reabriu',
+  resubmitted: 'devolveram refeita',
   theme_rejected: 'reprovou o tema',
   theme_restored: 'reabriu o tema',
 }
