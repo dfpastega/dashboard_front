@@ -84,7 +84,7 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col bg-background text-foreground">
+    <main className="tela-login min-h-screen flex flex-col bg-background text-foreground">
       {/* Top bar com logo */}
       <div className="w-full flex justify-start px-6 py-4">
         <Image src="/logo-storm.svg" alt="Storm Logo" width={120} height={40} priority />

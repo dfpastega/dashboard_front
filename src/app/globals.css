@@ -237,6 +237,27 @@
   --ring: #5757ff;
 }
 
+/*
+ * Tela de login: botao de acao no neutro, como era antes do ciano.
+ *
+ * O ciano em --primary vale para o painel inteiro, mas ali dentro ele divide a
+ * tela com menu, cartoes e dados, e serve de fio condutor. No login nao ha com
+ * o que conduzir -- e um cartao sozinho no escuro, e o botao ocupando a largura
+ * toda em ciano vivido vira a tela inteira. Decisao do usuario, vendo a tela.
+ *
+ * Mesma tecnica do `.piloto-goias` logo acima: redefinir o token no escopo faz
+ * o Button de src/components/ui seguir sem precisar de classe propria.
+ */
+.tela-login {
+  --primary: oklch(0.21 0.006 285.885);
+  --primary-foreground: oklch(0.985 0 0);
+}
+
+.dark .tela-login {
+  --primary: oklch(0.92 0.004 286.32);
+  --primary-foreground: oklch(0.21 0.006 285.885);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
