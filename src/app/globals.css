@@ -41,6 +41,42 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /*
+   * Cores da Storm — ciano, amarelo e magenta.
+   *
+   * Dois stops por matiz, e a razão é contraste, não gosto. O ciano vívido
+   * (#3FEDE0) tem 12,15:1 contra o fundo escuro e só 1,70:1 contra o branco:
+   * serve de preenchimento e de texto no tema escuro, e é ilegível como texto
+   * no tema claro. O stop `-texto` é a mesma matiz escurecida até cruzar os
+   * 4,5:1 do WCAG AA no branco. Medições no cabeçalho de `--storm-ciano`.
+   *
+   * Cada cor tem um trabalho, em vez de enfeitar:
+   *   ciano   → seleção, foco, ação primária, dado principal
+   *   amarelo → atenção que pede ação (prazo chegando, insight comercial)
+   *   magenta → o eixo pedagógico, para separar do comercial à primeira vista
+   */
+  --color-storm-ciano: var(--storm-ciano);
+  --color-storm-ciano-texto: var(--storm-ciano-texto);
+  --color-storm-amarelo: var(--storm-amarelo);
+  --color-storm-amarelo-texto: var(--storm-amarelo-texto);
+  --color-storm-magenta: var(--storm-magenta);
+  --color-storm-magenta-texto: var(--storm-magenta-texto);
+  --color-sidebar-ativo: var(--sidebar-ativo);
+
+  /*
+   * Sombra dos cards.
+   *
+   * O `shadow-sm` do shadcn é uma camada só, de 1px — na prática o card ficava
+   * apoiado na borda, sem relevo nenhum. Aqui são duas camadas, que é como
+   * sombra de verdade se comporta: uma curta e mais opaca encostada na peça
+   * (o contato) e uma longa e difusa (a projeção).
+   *
+   * Sem variante de hover de propósito: não há um só card clicável no painel
+   * (a ação é sempre um botão dentro dele), e card que levanta no hover sem
+   * levar a lugar nenhum promete clique que não existe.
+   */
+  --shadow-card: 0 1px 2px -1px oklch(0 0 0 / 0.08), 0 2px 8px -2px oklch(0 0 0 / 0.06);
+
   /* Landing do piloto Sebrae + ABIH (/piloto-ingles-goias): paleta do site da ABIH */
   --color-abih-marinho: #323266;
   --color-abih-marinho-escuro: #24244d;
@@ -50,6 +86,37 @@
 }
 
 :root {
+  /*
+   * Storm — tema claro.
+   *
+   * `--storm-ciano` é #3FEDE0, o mesmo ciano que o avatar do bot já usa no
+   * preview do WhatsApp (src/lib/whatsapp-engine/phone.css). Não foi escolhido
+   * aqui: foi herdado do produto. O amarelo #F4F350 vem do mesmo lugar.
+   * O magenta é derivado — não existia valor de marca em lugar nenhum do
+   * código —, posto na matiz 341 e na mesma faixa de croma dos outros dois.
+   *
+   * Contraste medido dos stops `-texto` sobre branco:
+   *   ciano 5,22:1 · amarelo 4,78:1 · magenta 4,56:1   (AA, mínimo 4,5:1)
+   *
+   * O ciano está mais escuro que os outros dois de propósito: é o único que
+   * também precisa ser legível sobre o fundo do item de menu selecionado
+   * (#CCF7F2, que é ele mesmo rebaixado). Em L=0.555 o ícone dava 3,91:1 ali —
+   * passa nos 3:1 de elemento gráfico, mas não nos 4,5:1 de texto. Em L=0.52
+   * fecha 4,51:1 sobre o item e 5,22:1 sobre o branco.
+   */
+  --storm-ciano: oklch(0.858 0.137 187.4);          /* #3FEDE0 */
+  --storm-ciano-texto: oklch(0.52 0.097 185.6);     /* #007A71 */
+  --storm-amarelo: oklch(0.937 0.177 109);          /* #F4F350 */
+  /* L=0.55, não 0.56: o selo de prazo da fila de renovações põe este amarelo
+     sobre um fundo do mesmo amarelo a 20%, e o tingimento comia a margem —
+     dava 4,43:1 ali. Em 0.55 fecha 4,62:1 sobre o selo e 4,78:1 sobre o card. */
+  --storm-amarelo-texto: oklch(0.55 0.121 108.6);   /* #787600 */
+  --storm-magenta: oklch(0.7 0.24 340.9);           /* #F94ECA */
+  --storm-magenta-texto: oklch(0.596 0.23 341.2);   /* #D12BA6 */
+
+  /* Superfície do item de menu selecionado: o mesmo ciano, rebaixado a fundo. */
+  --sidebar-ativo: oklch(0.945 0.045 187.4);        /* #CCF7F2 */
+
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.141 0.005 285.823);
@@ -63,12 +130,21 @@
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.967 0.001 286.375);
   --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
+  /*
+     `--accent` era IDÊNTICO a `--secondary` — mesmo oklch, mesmo #F4F4F5.
+     Como o menu marcava o item selecionado com `secondary` e o hover com
+     `accent`, os dois estados tinham exatamente a mesma cor: passar o mouse
+     parecia selecionar, e não dava para saber onde você estava. Escurecido o
+     bastante para o hover existir, e sem encostar no tratamento do selecionado,
+     que agora é a barra ciano no sidebar.tsx. */
+  --accent: oklch(0.955 0.003 286.375);
   --accent-foreground: oklch(0.21 0.006 285.885);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.92 0.004 286.32);
   --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.705 0.015 286.067);
+  /* Anel de foco no ciano da Storm: o cinza anterior mal se via, e o foco de
+     teclado é o único rastro de onde você está para quem navega sem mouse. */
+  --ring: oklch(0.645 0.112 186.5);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -85,6 +161,17 @@
 }
 
 .dark {
+  /* O ciano e o amarelo vívidos já são legíveis sobre o escuro — 12,15:1 e
+     15,00:1 contra #18181B —, então aqui o stop de texto É o stop vívido.
+     O magenta vívido dá 5,88:1, também acima dos 4,5:1. */
+  --storm-ciano: oklch(0.858 0.137 187.4);
+  --storm-ciano-texto: oklch(0.858 0.137 187.4);
+  --storm-amarelo: oklch(0.937 0.177 109);
+  --storm-amarelo-texto: oklch(0.937 0.177 109);
+  --storm-magenta: oklch(0.7 0.24 340.9);
+  --storm-magenta-texto: oklch(0.75 0.21 340.9);
+  --sidebar-ativo: oklch(0.3 0.05 187.4);           /* #043632 */
+
   --background: oklch(0.141 0.005 285.823);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.21 0.006 285.885);
@@ -97,12 +184,13 @@
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.274 0.006 286.033);
   --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
+  /* Mesmo problema do tema claro: `accent` e `secondary` eram o mesmo #27272A. */
+  --accent: oklch(0.3 0.008 286.033);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.552 0.016 285.938);
+  --ring: oklch(0.7 0.12 186.5);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);

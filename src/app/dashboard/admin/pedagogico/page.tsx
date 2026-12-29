@@ -56,6 +56,7 @@ import {
   AlertTriangle,
 } from 'lucide-react'
 import { api } from '@/lib/api'
+import { cn } from '@/lib/utils'
 
 interface Renovacao {
   contractId: number
@@ -122,9 +123,24 @@ const numero = new Intl.NumberFormat('pt-BR')
  * porque é chave e não texto). Renderizar o valor cru com `capitalize` punha
  * "Pedagogico" na tela — e o grupo do menu se chama "Pedagógico".
  */
-const ROTULO_INSIGHT: Record<string, string> = {
-  comercial: 'Comercial',
-  pedagogico: 'Pedagógico',
+const ROTULO_INSIGHT: Record<string, { rotulo: string; selo: string; icone: string; borda: string }> = {
+  /*
+    Cada eixo tem a sua cor da Storm, e a razão é de leitura, não de enfeite:
+    os dois tipos de insight aparecem na mesma grade, lado a lado, e a cor
+    deixa separar "isto é de vendas" de "isto é de aprendizagem" antes de ler.
+  */
+  comercial: {
+    rotulo: 'Comercial',
+    selo: 'border-storm-amarelo-texto/40 text-storm-amarelo-texto',
+    icone: 'text-storm-amarelo-texto',
+    borda: 'border-storm-amarelo-texto/30',
+  },
+  pedagogico: {
+    rotulo: 'Pedagógico',
+    selo: 'border-storm-magenta-texto/40 text-storm-magenta-texto',
+    icone: 'text-storm-magenta-texto',
+    borda: 'border-storm-magenta-texto/30',
+  },
 }
 
 function diaISO(offsetDias: number): string {
@@ -151,10 +167,15 @@ function Indicador({
   detalhe?: React.ReactNode
 }) {
   return (
-    <Card>
+    /*
+      `overflow-hidden` porque o filete ciano do ::before é desenhado colado no
+      topo e precisa ser recortado pelo raio do card, senão aparece um canto
+      quadrado sobrando sobre a borda arredondada.
+    */
+    <Card className="relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-storm-ciano before:content-['']">
       <CardHeader className="pb-2">
         <CardDescription className="flex items-center gap-2">
-          <Icone className="h-4 w-4 shrink-0" />
+          <Icone className="h-4 w-4 shrink-0 text-storm-ciano-texto" />
           <span>{titulo}</span>
         </CardDescription>
         {/* tabular-nums para os números não "dançarem" ao atualizar. */}
@@ -380,13 +401,15 @@ export default function PainelGestaoPage() {
             */}
             {dados.insights.length > 0 && (
               <div className="grid gap-4 lg:grid-cols-2">
-                {dados.insights.map((i, idx) => (
-                  <Card key={idx} className="border-amber-200 dark:border-amber-900/60">
+                {dados.insights.map((i, idx) => {
+                  const eixo = ROTULO_INSIGHT[i.tipo]
+                  return (
+                  <Card key={idx} className={cn(eixo?.borda)}>
                     <CardHeader className="pb-2">
                       <CardDescription className="flex items-center gap-2">
-                        <Lightbulb className="h-4 w-4 shrink-0 text-amber-500" />
-                        <Badge variant="outline">
-                          {ROTULO_INSIGHT[i.tipo] ?? i.tipo}
+                        <Lightbulb className={cn('h-4 w-4 shrink-0', eixo?.icone)} />
+                        <Badge variant="outline" className={cn(eixo?.selo)}>
+                          {eixo?.rotulo ?? i.tipo}
                         </Badge>
                       </CardDescription>
                       <CardTitle className="text-base leading-snug">{i.titulo}</CardTitle>
@@ -400,7 +423,8 @@ export default function PainelGestaoPage() {
                       )}
                     </CardContent>
                   </Card>
-                ))}
+                  )
+                })}
               </div>
             )}
 
@@ -449,7 +473,7 @@ export default function PainelGestaoPage() {
                             {r.janelaDeAviso ? (
                               <Badge
                                 variant="outline"
-                                className="mt-1 gap-1 bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                                className="mt-1 gap-1 bg-storm-amarelo/20 text-storm-amarelo-texto"
                               >
                                 <AlertTriangle className="h-3 w-3" />
                                 avisar · {r.diasAteOTermino}d
@@ -533,7 +557,7 @@ export default function PainelGestaoPage() {
                           title={`${dataCurta(p.dia)} — ${p.aulas} aula(s), ${p.alunos} aluno(s)`}
                         >
                           <div
-                            className="min-h-[2px] w-full rounded-t bg-primary/70 transition-colors group-hover:bg-primary"
+                            className="min-h-[2px] w-full rounded-t bg-storm-ciano-texto transition-colors group-hover:bg-storm-ciano"
                             style={{
                               height: `${maiorDia > 0 ? (p.aulas / maiorDia) * 100 : 0}%`,
                             }}
@@ -572,7 +596,7 @@ export default function PainelGestaoPage() {
                       </span>
                       <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                         <div
-                          className="h-full rounded-full bg-primary/70"
+                          className="h-full rounded-full bg-storm-ciano-texto"
                           style={{
                             width: `${presencaTop[0].alunos > 0 ? (p.alunos / presencaTop[0].alunos) * 100 : 0}%`,
                           }}

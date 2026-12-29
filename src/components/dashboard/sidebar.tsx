@@ -60,6 +60,41 @@ const staticNavigation: NavItem[] = [
 
 const CHAVE_RECOLHIDO = 'storm.sidebar.recolhido'
 
+/**
+ * Como o item selecionado do menu se mostra.
+ *
+ * ──────────────────────────────────────────────────────────────────────────
+ * POR QUE NÃO É SÓ UM FUNDO DIFERENTE
+ *
+ * Era `variant="secondary"` + `bg-secondary` para o selecionado e
+ * `hover:bg-accent` para o hover. Medindo os tokens: `--secondary` e `--accent`
+ * tinham EXATAMENTE o mesmo valor (#F4F4F5 no claro, #27272A no escuro). Ou
+ * seja, selecionado e hover eram a mesma cor — passar o mouse parecia
+ * selecionar, e não dava para saber em que página você estava. Pior: o fundo do
+ * selecionado tinha 1,053:1 de contraste contra a barra no tema claro (1:1 é
+ * invisível), e 1,189:1 no escuro.
+ *
+ * Fundo, sozinho, não resolve: um tom de cinza a mais chega no máximo a ~1,2:1.
+ * Por isso aqui são TRÊS canais ao mesmo tempo, que é o padrão de GitHub,
+ * Linear e Vercel:
+ *
+ *   1. barra ciano de 3px na borda esquerda — é ela que carrega o contraste
+ *      (4,52:1 no claro, 12,15:1 no escuro contra a barra lateral)
+ *   2. ícone no ciano, enquanto os outros seguem na cor do texto
+ *   3. fundo levemente ciano + peso de fonte maior
+ *
+ * O hover continua sendo `accent` (cinza), agora de fato distinto. Assim os
+ * dois estados nunca mais se confundem: hover é cinza, selecionado é ciano.
+ * ──────────────────────────────────────────────────────────────────────────
+ */
+const ITEM_ATIVO = [
+  'bg-sidebar-ativo hover:bg-sidebar-ativo',
+  // A barra fica no ::before para não empurrar o conteúdo nem mexer na altura.
+  'before:absolute before:left-0 before:top-1/2 before:h-4/5 before:w-[3px]',
+  'before:-translate-y-1/2 before:rounded-full before:bg-storm-ciano-texto',
+  'before:content-[""]',
+].join(' ')
+
 function SidebarContent({ userRole, userContracts, isCollapsed, onToggle }: {
   userRole: string
   userContracts: UserContract[]
@@ -142,8 +177,8 @@ function SidebarContent({ userRole, userContracts, isCollapsed, onToggle }: {
       return (
         <div key={slug}>
           <Button
-            variant={isActive ? 'secondary' : 'ghost'}
-            className={cn('w-full justify-start gap-3', isActive && 'bg-secondary')}
+            variant="ghost"
+            className={cn('relative w-full justify-start gap-3 transition-colors', isActive && ITEM_ATIVO)}
             onClick={() => toggle(slug)}
             aria-expanded={isOpen}
           >
@@ -175,8 +210,12 @@ function SidebarContent({ userRole, userContracts, isCollapsed, onToggle }: {
     return (
       <Link key={slug} href={href}>
         <Button
-          variant={isActive ? 'secondary' : 'ghost'}
-          className={cn('w-full gap-3', isCollapsed ? 'justify-center px-2' : 'justify-start', isActive && 'bg-secondary')}
+          variant="ghost"
+          className={cn(
+            'relative w-full gap-3 transition-colors',
+            isCollapsed ? 'justify-center px-2' : 'justify-start',
+            isActive && ITEM_ATIVO,
+          )}
           title={isCollapsed ? name : undefined}
         >
           <LayoutDashboard className="h-4 w-4 flex-shrink-0" />
@@ -228,8 +267,8 @@ function SidebarContent({ userRole, userContracts, isCollapsed, onToggle }: {
           {!showHome ? null : multiContract && !isCollapsed ? (
             <div>
               <Button
-                variant={isHomePath ? 'secondary' : 'ghost'}
-                className={cn('w-full justify-start gap-3', isHomePath && 'bg-secondary')}
+                variant="ghost"
+                className={cn('relative w-full justify-start gap-3 transition-colors', isHomePath && ITEM_ATIVO)}
                 onClick={() => toggle('__home__')}
                 aria-expanded={openSlugs.has('__home__')}
               >
@@ -256,8 +295,12 @@ function SidebarContent({ userRole, userContracts, isCollapsed, onToggle }: {
           ) : (
             <Link href={userContracts.length === 1 ? `/dashboard?contractId=${userContracts[0]?.id ?? ''}` : '/dashboard'}>
               <Button
-                variant={isHomePath ? 'secondary' : 'ghost'}
-                className={cn('w-full gap-3', isCollapsed ? 'justify-center px-2' : 'justify-start', isHomePath && 'bg-secondary')}
+                variant="ghost"
+                className={cn(
+                  'relative w-full gap-3 transition-colors',
+                  isCollapsed ? 'justify-center px-2' : 'justify-start',
+                  isHomePath && ITEM_ATIVO,
+                )}
                 title={isCollapsed ? 'Dashboard' : undefined}
               >
                 <LayoutDashboard className="h-4 w-4 flex-shrink-0" />
@@ -278,8 +321,12 @@ function SidebarContent({ userRole, userContracts, isCollapsed, onToggle }: {
             return (
               <Link key={item.href} href={item.href}>
                 <Button
-                  variant={isActive ? 'secondary' : 'ghost'}
-                  className={cn('w-full gap-3', isCollapsed ? 'justify-center px-2' : 'justify-start', isActive && 'bg-secondary')}
+                  variant="ghost"
+                  className={cn(
+                    'relative w-full gap-3 transition-colors',
+                    isCollapsed ? 'justify-center px-2' : 'justify-start',
+                    isActive && ITEM_ATIVO,
+                  )}
                   title={isCollapsed ? item.title : undefined}
                 >
                   <Icon className="h-4 w-4 flex-shrink-0" />
@@ -310,7 +357,14 @@ function SidebarContent({ userRole, userContracts, isCollapsed, onToggle }: {
                     isCollapsed ? 'justify-center px-2' : 'justify-start',
                     // Grupo fechado com a página atual dentro: sem essa marca a
                     // pessoa perde de vista onde está assim que fecha o grupo.
-                    temRotaAtiva && !aberto && 'bg-secondary/50',
+                    // Mesma barra ciano dos itens, mais curta, para dizer "a
+                    // página está aqui dentro" sem fingir que o grupo é o item.
+                    temRotaAtiva && !aberto && [
+                      'relative bg-sidebar-ativo/60',
+                      'before:absolute before:left-0 before:top-1/2 before:h-1/2 before:w-[3px]',
+                      'before:-translate-y-1/2 before:rounded-full before:bg-storm-ciano-texto',
+                      'before:content-[""]',
+                    ],
                     aberto && !isCollapsed && 'font-medium',
                   )}
                   title={isCollapsed ? grupo.title : undefined}
@@ -343,15 +397,24 @@ function SidebarContent({ userRole, userContracts, isCollapsed, onToggle }: {
                       const Icon = item.icon
                       const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`)
                       return (
-                        <Link key={item.href} href={item.href}>
+                        <Link key={item.href} href={item.href} aria-current={isActive ? 'page' : undefined}>
                           <Button
-                            variant={isActive ? 'secondary' : 'ghost'}
+                            variant="ghost"
                             size="sm"
-                            className={cn('h-8 w-full justify-start gap-2.5', isActive && 'bg-secondary')}
-                            aria-current={isActive ? 'page' : undefined}
+                            className={cn(
+                              'relative h-8 w-full justify-start gap-2.5 transition-colors',
+                              isActive && ITEM_ATIVO,
+                            )}
                           >
-                            <Icon className="h-3.5 w-3.5 flex-shrink-0" />
-                            <span className="truncate text-sm">{item.title}</span>
+                            <Icon
+                              className={cn(
+                                'h-3.5 w-3.5 flex-shrink-0 transition-colors',
+                                isActive && 'text-storm-ciano-texto',
+                              )}
+                            />
+                            <span className={cn('truncate text-sm', isActive && 'font-medium')}>
+                              {item.title}
+                            </span>
                           </Button>
                         </Link>
                       )
