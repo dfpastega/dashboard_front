@@ -115,6 +115,18 @@ const TIPOS = [
 
 const numero = new Intl.NumberFormat('pt-BR')
 
+/**
+ * Rótulo do selo de insight.
+ *
+ * O backend manda o valor de máquina (`comercial` / `pedagogico`, sem acento,
+ * porque é chave e não texto). Renderizar o valor cru com `capitalize` punha
+ * "Pedagogico" na tela — e o grupo do menu se chama "Pedagógico".
+ */
+const ROTULO_INSIGHT: Record<string, string> = {
+  comercial: 'Comercial',
+  pedagogico: 'Pedagógico',
+}
+
 function diaISO(offsetDias: number): string {
   const d = new Date()
   d.setDate(d.getDate() - offsetDias)
@@ -170,7 +182,12 @@ export default function PainelGestaoPage() {
     setErro('')
     try {
       const { data } = await api.get<Gestao>('/api/pedagogico/gestao', {
-        params: { de: diaISO(parseInt(dias, 10)), ate: diaISO(0), tipo },
+        /*
+          `dias - 1` e não `dias`: o backend trata `ate` como inclusivo, então
+          "últimos 30 dias" com `de = hoje - 30` devolveria 31 dias contando as
+          duas pontas. Hoje conta como um dos 30.
+        */
+        params: { de: diaISO(parseInt(dias, 10) - 1), ate: diaISO(0), tipo },
       })
       setDados(data)
     } catch (err: unknown) {
@@ -368,8 +385,8 @@ export default function PainelGestaoPage() {
                     <CardHeader className="pb-2">
                       <CardDescription className="flex items-center gap-2">
                         <Lightbulb className="h-4 w-4 shrink-0 text-amber-500" />
-                        <Badge variant="outline" className="capitalize">
-                          {i.tipo}
+                        <Badge variant="outline">
+                          {ROTULO_INSIGHT[i.tipo] ?? i.tipo}
                         </Badge>
                       </CardDescription>
                       <CardTitle className="text-base leading-snug">{i.titulo}</CardTitle>
@@ -496,7 +513,19 @@ export default function PainelGestaoPage() {
                     um dia com 1 aula ainda seja visível.
                   */
                   <div className="overflow-x-auto">
-                    <div className="flex h-40 min-w-full items-end gap-[2px]">
+                    {/*
+                      SEM `items-end` aqui — e isso é a diferença entre o gráfico
+                      funcionar e não funcionar.
+
+                      `items-end` (align-items: flex-end) faz cada coluna ter a
+                      altura do próprio conteúdo em vez de esticar até os 160px do
+                      `h-40`. Com o pai de altura automática, o `height: X%` da barra
+                      não tem contra o que resolver, vira `auto`, e toda barra cai no
+                      `min-h-[2px]` — 28 tracinhos idênticos no rodapé de um retângulo
+                      vazio. Quem ancora a barra embaixo é o `justify-end` da coluna,
+                      não o alinhamento da linha.
+                    */}
+                    <div className="flex h-40 min-w-full gap-[2px]">
                       {dados.evolucao.serie.map((p) => (
                         <div
                           key={p.dia}
