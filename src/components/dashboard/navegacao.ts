@@ -34,6 +34,8 @@ import {
   TicketPercent,
   Radar,
   Megaphone,
+  GraduationCap,
+  LineChart,
 } from 'lucide-react'
 
 type Icone = ComponentType<{ className?: string }>
@@ -57,7 +59,30 @@ export interface GrupoNav {
 
 const SUPER = ['super_admin']
 
+/**
+ * Página inicial do super admin.
+ *
+ * Mora aqui, e não solta em cada tela, porque dois lugares precisam concordar
+ * sobre ela: o item do menu e o desvio em `/dashboard`. Se divergirem, o super
+ * admin entra numa tela e o menu marca outra como ativa.
+ */
+export const HOME_SUPER_ADMIN = '/dashboard/admin/pedagogico'
+
 export const GRUPOS_ADMIN: GrupoNav[] = [
+  /*
+    Pedagógico vem primeiro de propósito: o Painel de Gestão é a tela inicial do
+    super admin, então é o primeiro grupo que ele vê ao olhar o menu — e o grupo
+    da rota atual já nasce aberto.
+  */
+  {
+    id: 'pedagogico',
+    title: 'Pedagógico',
+    icon: GraduationCap,
+    roles: SUPER,
+    items: [
+      { title: 'Gestão', href: HOME_SUPER_ADMIN, icon: LineChart, roles: SUPER },
+    ],
+  },
   {
     id: 'admin',
     title: 'Administração',

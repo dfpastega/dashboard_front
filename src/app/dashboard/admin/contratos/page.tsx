@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -29,8 +29,9 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
-import { Plus, Loader2, FileText, Pencil, AlertTriangle, Handshake } from 'lucide-react'
+import { Plus, Loader2, FileText, Pencil, AlertTriangle, Handshake, Search, X } from 'lucide-react'
 import { api } from '@/lib/api'
+import { normalizarBusca } from '@/lib/utils'
 
 interface Contract {
   id: string
@@ -60,6 +61,29 @@ export default function ContratosPage() {
   // Edição
   const [editingContract, setEditingContract] = useState<Contract | null>(null)
   const [editForm, setEditForm] = useState(emptyForm)
+
+  /**
+   * Filtro por contratante.
+   *
+   * A carteira passou de 40 contratos e a lista vem inteira do backend, ordenada por
+   * nome — achar um contratante virava rolar a tabela até bater o olho. O filtro é
+   * local de propósito: tudo já está em memória, então o resultado é imediato e não
+   * custa requisição nenhuma. Se a carteira crescer a ponto de paginar, este filtro
+   * vira `?q=` no GET /admin/contracts.
+   */
+  const [filtro, setFiltro] = useState('')
+
+  // Também casa pelo Contract ID: quem veio de um link do Metabase ou de um
+  // relatório tem o id na mão, não o nome.
+  const contratosFiltrados = useMemo(() => {
+    const alvo = normalizarBusca(filtro)
+    if (!alvo) return contracts
+    return contracts.filter(
+      (c) => normalizarBusca(c.name).includes(alvo) || normalizarBusca(c.id).includes(alvo)
+    )
+  }, [contracts, filtro])
+
+  const filtrando = normalizarBusca(filtro).length > 0
 
   async function fetchContracts() {
     try {
@@ -173,9 +197,43 @@ export default function ContratosPage() {
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Contratos cadastrados</CardTitle>
-          <CardDescription>Lista de todos os contratos disponíveis para associar a usuários</CardDescription>
+        <CardHeader className="gap-4">
+          <div>
+            <CardTitle>Contratos cadastrados</CardTitle>
+            <CardDescription>
+              {filtrando
+                ? `${contratosFiltrados.length} de ${contracts.length} contrato(s) — filtrando por "${filtro.trim()}"`
+                : 'Lista de todos os contratos disponíveis para associar a usuários'}
+            </CardDescription>
+          </div>
+
+          {/*
+            Largura cheia no celular e limitada no desktop: ocupar a linha toda num
+            monitor largo faria um campo de busca de 1200px para um nome de hotel.
+          */}
+          <div className="relative w-full sm:max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={filtro}
+              onChange={(e) => setFiltro(e.target.value)}
+              placeholder="Filtrar por contratante"
+              aria-label="Filtrar por contratante"
+              className="pl-9 pr-9"
+            />
+            {filtro && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setFiltro('')}
+                // 44px de alvo no celular, e o ícone continua pequeno.
+                className="absolute right-0 top-1/2 h-9 w-9 -translate-y-1/2 text-muted-foreground"
+                title="Limpar filtro"
+              >
+                <X className="h-4 w-4" />
+                <span className="sr-only">Limpar filtro</span>
+              </Button>
+            )}
+          </div>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -187,12 +245,29 @@ export default function ContratosPage() {
               <FileText className="h-10 w-10 opacity-30" />
               <p>Nenhum contrato cadastrado ainda.</p>
             </div>
+          ) : contratosFiltrados.length === 0 ? (
+            /*
+              Vazio por filtro é diferente de vazio por não haver contrato: sem esta
+              distinção a tela diria "nenhum contrato cadastrado" com 43 cadastrados,
+              e o caminho de volta (limpar o filtro) não estaria à vista.
+            */
+            <div className="flex flex-col items-center justify-center gap-3 py-12 text-muted-foreground">
+              <Search className="h-10 w-10 opacity-30" />
+              <p className="text-center">
+                Nenhum contratante encontrado para <strong>&ldquo;{filtro.trim()}&rdquo;</strong>.
+              </p>
+              <Button variant="outline" size="sm" onClick={() => setFiltro('')}>
+                Limpar filtro
+              </Button>
+            </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Contract ID</TableHead>
-                  <TableHead>Nome</TableHead>
+                  {/* "Contratante" e não "Nome": é o rótulo que o filtro usa e o mesmo
+                      que a tela de Afinidade já dá a esta coluna. */}
+                  <TableHead>Contratante</TableHead>
                   <TableHead>StormBot ID</TableHead>
                   <TableHead>Modalidade</TableHead>
                   <TableHead>Criado em</TableHead>
@@ -200,7 +275,7 @@ export default function ContratosPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {contracts.map((contract) => (
+                {contratosFiltrados.map((contract) => (
                   <TableRow key={contract.id}>
                     <TableCell className="font-mono text-sm">{contract.id}</TableCell>
                     <TableCell className="font-medium">{contract.name}</TableCell>

@@ -7,13 +7,33 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { Building2, LayoutDashboard, Loader2 } from 'lucide-react'
 import { useUserContext } from '@/contexts/user-context'
+import { HOME_SUPER_ADMIN } from '@/components/dashboard/navegacao'
 
 function DashboardContent() {
   const searchParams = useSearchParams()
   const router = useRouter()
-  const { contracts } = useUserContext()
+  const { contracts, roleId } = useUserContext()
 
   const contractIdParam = searchParams?.get('contractId') ?? null
+
+  /**
+   * Super admin entra no Painel de Gestão, não no iframe do Metabase.
+   *
+   * O desvio mora aqui e não no login porque `POST /auth/login` não devolve o
+   * role — quem conhece o role é o layout, depois do `GET /auth/me`. Como todo
+   * caminho para dentro do dashboard passa por `/dashboard`, resolver aqui cobre
+   * o login, o link do menu e quem voltar pelo histórico.
+   *
+   * Com `?contractId=` explícito o desvio não acontece: é o super admin pedindo
+   * para ver o dashboard de um contrato específico, e tirar isso dele seria
+   * trocar uma tela inicial por uma porta fechada.
+   */
+  const redirecionaParaGestao = roleId === 'super_admin' && !contractIdParam
+
+  useEffect(() => {
+    if (!redirecionaParaGestao) return
+    router.replace(HOME_SUPER_ADMIN)
+  }, [redirecionaParaGestao, router])
 
   const [iframeUrl, setIframeUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -39,6 +59,9 @@ function DashboardContent() {
   }, [isAffinity, resolvedContractId, router])
 
   useEffect(() => {
+    // Super admin está a caminho do Painel de Gestão: nada aqui precisa rodar,
+    // e o spinner continua ligado para a tela não piscar um conteúdo que vai sumir.
+    if (redirecionaParaGestao) return
     if (needsSelection) {
       setLoading(false)
       return
@@ -60,7 +83,7 @@ function DashboardContent() {
       .finally(() => { if (!cancelled) setLoading(false) })
 
     return () => { cancelled = true }
-  }, [resolvedContractId, needsSelection, isAffinity])
+  }, [resolvedContractId, needsSelection, isAffinity, redirecionaParaGestao])
 
   if (loading) {
     return (
