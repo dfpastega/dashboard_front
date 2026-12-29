@@ -77,7 +77,7 @@ interface Gestao {
   geradoEm: string
   periodo: { de: string; ate: string }
   recorte: { tipo: string }
-  alunos: { total: number; comAtividade: number; elegiveisAfinidade: number }
+  alunos: { total: number; comAtividade: number; elegiveisAfinidade: number; semContrato: number }
   usuarios: { total: number }
   aulas: { total: number; curso: number; preview: number }
   diplomas: { total: number; alunos: number }
@@ -88,6 +88,7 @@ interface Gestao {
     b2bVigentes: number
     b2c: number
     b2cVigentes: number
+    foraDaConta: number
   }
   presenca: Array<{ ddd: string; uf: string | null; alunos: number }>
   evolucao: {
@@ -315,6 +316,18 @@ export default function PainelGestaoPage() {
                       <> + {numero.format(dados.alunos.elegiveisAfinidade)} elegíveis de afinidade que ainda não entraram</>
                     )}
                     . Vaga contratada sem pessoa vinculada não entra na conta.
+                    {/*
+                      A composição é o ponto: a maior parte da base não está em
+                      contrato de cliente nenhum. Sem isto à vista, o número
+                      grande sugere carteira — e não é isso que ele mede.
+                    */}
+                    {dados.alunos.semContrato > 0 && (
+                      <span className="mt-1 block">
+                        Desses, {numero.format(dados.alunos.semContrato)} (
+                        {Math.round((dados.alunos.semContrato / dados.alunos.total) * 100)}%) estão
+                        fora de contrato de cliente — usaram o bot sem vaga comprada.
+                      </span>
+                    )}
                   </>
                 }
               />
@@ -392,6 +405,14 @@ export default function PainelGestaoPage() {
                       Conta o contrato que opera no StormBot, não o cadastro da tela de
                       Contratos — que tem menos linhas, porque nem todo contrato ativo chegou
                       a ser cadastrado lá.
+                      {dados.contratos.foraDaConta > 0 && (
+                        <>
+                          {' '}
+                          {numero.format(dados.contratos.foraDaConta)} linhas ficaram de fora
+                          por não serem contrato de cliente: baldes internos (Storm Education,
+                          Bolsistas, Turmas, Influencers) e testes.
+                        </>
+                      )}
                     </span>
                   </>
                 }
