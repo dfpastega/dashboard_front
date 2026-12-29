@@ -358,14 +358,41 @@ export default function PainelGestaoPage() {
 
               <Indicador
                 icone={FileText}
-                titulo="Contratos"
+                titulo={
+                  tipo === 'b2b' ? 'Contratos B2B'
+                  : tipo === 'b2c' ? 'Contratos B2C'
+                  : 'Contratos'
+                }
                 valor={`${numero.format(dados.contratos.vigentes)} / ${numero.format(dados.contratos.total)}`}
                 detalhe={
                   <>
-                    Vigentes sobre o total. B2B: {numero.format(dados.contratos.b2bVigentes)} de{' '}
-                    {numero.format(dados.contratos.b2b)}. B2C:{' '}
-                    {numero.format(dados.contratos.b2cVigentes)} de{' '}
-                    {numero.format(dados.contratos.b2c)}.
+                    Vigentes sobre o total
+                    {tipo === 'todos' ? (
+                      <>
+                        . B2B: {numero.format(dados.contratos.b2bVigentes)} de{' '}
+                        {numero.format(dados.contratos.b2b)}. B2C:{' '}
+                        {numero.format(dados.contratos.b2cVigentes)} de{' '}
+                        {numero.format(dados.contratos.b2c)}.
+                      </>
+                    ) : (
+                      <>
+                        {' '}no recorte. A base inteira tem{' '}
+                        {numero.format(dados.contratos.b2bVigentes + dados.contratos.b2cVigentes)} de{' '}
+                        {numero.format(dados.contratos.b2b + dados.contratos.b2c)}.
+                      </>
+                    )}
+                    {/*
+                      Dizer a fonte não é preciosismo: a tela de Administração →
+                      Contratos mostra 43 e esta mostra 84, e quem vê as duas
+                      conclui que uma está errada. Não está — são tabelas
+                      diferentes. Aqui é o contrato que opera; lá é o que foi
+                      cadastrado no dashboard.
+                    */}
+                    <span className="mt-1 block">
+                      Conta o contrato que opera no StormBot, não o cadastro da tela de
+                      Contratos — que tem menos linhas, porque nem todo contrato ativo chegou
+                      a ser cadastrado lá.
+                    </span>
                   </>
                 }
               />
