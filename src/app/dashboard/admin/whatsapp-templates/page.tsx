@@ -1390,7 +1390,7 @@ function SendTab() {
           <CardContent className="space-y-2">
             <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full bg-primary transition-all duration-500"
+                className="h-full bg-storm-ciano-texto transition-all duration-500"
                 style={{ width: `${bulkProgress.total ? Math.round((bulkProgress.processed / bulkProgress.total) * 100) : 0}%` }}
               />
             </div>

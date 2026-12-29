@@ -145,16 +145,17 @@ export default function PilotoGoiasAdminPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Card>
+        <Card className="cartao-numero">
           <CardHeader className="pb-2">
             <CardDescription>{buscaAplicada ? 'Cadastros encontrados' : 'Cadastros confirmados'}</CardDescription>
-            <CardTitle className="text-3xl">{dados ? dados.total : '—'}</CardTitle>
+            <CardTitle className="text-3xl tabular-nums">{dados ? dados.total : '—'}</CardTitle>
           </CardHeader>
         </Card>
-        <Card>
+        {/* Amarelo, não ciano: pendência esperando ação, não resultado. */}
+        <Card className="cartao-numero cartao-numero-atencao">
           <CardHeader className="pb-2">
             <CardDescription>Aguardando confirmação de e-mail</CardDescription>
-            <CardTitle className="text-3xl">{dados ? dados.pendentes : '—'}</CardTitle>
+            <CardTitle className="text-3xl tabular-nums">{dados ? dados.pendentes : '—'}</CardTitle>
           </CardHeader>
           <CardContent className="pt-0 text-xs text-muted-foreground">
             Envios dos últimos 2 dias que ainda não clicaram no link. Só viram cadastro após a confirmação.

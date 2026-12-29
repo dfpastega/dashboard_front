@@ -214,7 +214,7 @@ export default function CadasturPage() {
         </Card>
       ) : resumo ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card>
+          <Card className="cartao-numero">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 Em operação
@@ -229,7 +229,7 @@ export default function CadasturPage() {
               </p>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="cartao-numero">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 Não declaram inglês
@@ -244,7 +244,8 @@ export default function CadasturPage() {
               </p>
             </CardContent>
           </Card>
-          <Card className="border-primary/40">
+          {/* O "Alvo" segue sendo o destacado da fila: filete + borda ciano. */}
+          <Card className="cartao-numero border-storm-ciano-texto/40">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 Alvo
@@ -259,7 +260,7 @@ export default function CadasturPage() {
               </p>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="cartao-numero">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 Já no funil

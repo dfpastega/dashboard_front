@@ -326,10 +326,11 @@ export default function AgenteComercialPage() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        {/* Amarelo: é fila esperando alguém, não resultado alcançado. */}
+        <Card className="cartao-numero cartao-numero-atencao">
           <CardHeader className="pb-2">
             <CardDescription>Aguardando revisão</CardDescription>
-            <CardTitle className="text-3xl">{resumo ? resumo.achados.pendentes : '—'}</CardTitle>
+            <CardTitle className="text-3xl tabular-nums">{resumo ? resumo.achados.pendentes : '—'}</CardTitle>
           </CardHeader>
           <CardContent className="pt-0 text-xs text-muted-foreground">
             {resumo && resumo.achados.naoConfirmados > 0 ? (
@@ -369,10 +370,10 @@ export default function AgenteComercialPage() {
             {config?.isActive ? formatarData(config.nextRunAt) : 'ligue o agente para agendar'}
           </CardContent>
         </Card>
-        <Card>
+        <Card className="cartao-numero">
           <CardHeader className="pb-2">
             <CardDescription>Custo no mês</CardDescription>
-            <CardTitle className="text-3xl">{resumo ? formatarUsd(resumo.custoMesUsd) : '—'}</CardTitle>
+            <CardTitle className="text-3xl tabular-nums">{resumo ? formatarUsd(resumo.custoMesUsd) : '—'}</CardTitle>
           </CardHeader>
           <CardContent className="pt-0 text-xs text-muted-foreground">
             estimativa; a fatura da OpenAI é a fonte real

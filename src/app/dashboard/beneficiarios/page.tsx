@@ -197,8 +197,8 @@ function SlotsCard({ slots }: { slots: Slots }) {
           {/* Duas faixas: o que já consome slot e o que vai consumir ao ativar. */}
           <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted" role="img"
                aria-label={`${slots.usedSlots} em uso, ${slots.pending} aguardando, de ${slots.contractedSlots} contratados`}>
-            <div className="bg-primary" style={{ width: pct(slots.usedSlots) }} />
-            <div className="bg-amber-400 dark:bg-amber-500" style={{ width: pct(slots.pending) }} />
+            <div className="bg-storm-ciano-texto" style={{ width: pct(slots.usedSlots) }} />
+            <div className="bg-storm-amarelo-texto" style={{ width: pct(slots.pending) }} />
           </div>
         </div>
 

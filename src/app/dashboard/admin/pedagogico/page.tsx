@@ -167,15 +167,11 @@ function Indicador({
   detalhe?: React.ReactNode
 }) {
   return (
-    /*
-      `overflow-hidden` porque o filete ciano do ::before é desenhado colado no
-      topo e precisa ser recortado pelo raio do card, senão aparece um canto
-      quadrado sobrando sobre a borda arredondada.
-    */
-    <Card className="relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-storm-ciano before:content-['']">
+    // O filete ciano do topo mora em `.cartao-numero`, no globals.css.
+    <Card className="cartao-numero">
       <CardHeader className="pb-2">
         <CardDescription className="flex items-center gap-2">
-          <Icone className="h-4 w-4 shrink-0 text-storm-ciano-texto" />
+          <Icone className="cartao-numero-icone h-4 w-4 shrink-0" />
           <span>{titulo}</span>
         </CardDescription>
         {/* tabular-nums para os números não "dançarem" ao atualizar. */}
