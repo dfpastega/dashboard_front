@@ -57,6 +57,7 @@
    */
   --color-storm-ciano: var(--storm-ciano);
   --color-storm-ciano-texto: var(--storm-ciano-texto);
+  --color-storm-ciano-destaque: var(--storm-ciano-destaque);
   --color-storm-amarelo: var(--storm-amarelo);
   --color-storm-amarelo-texto: var(--storm-amarelo-texto);
   --color-storm-magenta: var(--storm-magenta);
@@ -106,6 +107,20 @@
    */
   --storm-ciano: oklch(0.858 0.137 187.4);          /* #3FEDE0 */
   --storm-ciano-texto: oklch(0.52 0.097 185.6);     /* #007A71 */
+  /*
+   * O ciano do DESTAQUE -- a barra do grafico sob o cursor.
+   *
+   * Nao da para usar `--storm-ciano` aqui, e isso custou uma medicao para
+   * descobrir: o #3FEDE0 tem luminancia 0.66, entao sobre o branco do card ele
+   * da 1,46:1. No tema escuro destacar clareando funciona; no claro, clarear
+   * faz a barra DESAPARECER justamente no momento em que a pessoa quer olhar
+   * para ela.
+   *
+   * Entao o destaque inverte de sentido com o tema: escurece no claro, clareia
+   * no escuro. Em ambos a barra destacada se separa das vizinhas, que e o que o
+   * destaque tem de fazer.
+   */
+  --storm-ciano-destaque: oklch(0.38 0.08 185.6);
   --storm-amarelo: oklch(0.937 0.177 109);          /* #F4F350 */
   /* L=0.55, não 0.56: o selo de prazo da fila de renovações põe este amarelo
      sobre um fundo do mesmo amarelo a 20%, e o tingimento comia a margem —
@@ -173,6 +188,14 @@
      O magenta vívido dá 5,88:1, também acima dos 4,5:1. */
   --storm-ciano: oklch(0.858 0.137 187.4);
   --storm-ciano-texto: oklch(0.858 0.137 187.4);
+  /*
+   * No escuro o destaque clareia -- mas NAO para `--storm-ciano`, porque aqui
+   * `--storm-ciano-texto` ja E `--storm-ciano`. Apontar o destaque para ele
+   * deixava a barra sob o cursor exatamente da cor das vizinhas: o hover nao
+   * fazia nada, e so da para ver isso medindo, porque as duas sao "ciano".
+   * Entao o destaque vai para um ciano quase branco, um degrau acima do vivo.
+   */
+  --storm-ciano-destaque: oklch(0.97 0.05 187.4);
   --storm-amarelo: oklch(0.937 0.177 109);
   --storm-amarelo-texto: oklch(0.937 0.177 109);
   --storm-magenta: oklch(0.7 0.24 340.9);
