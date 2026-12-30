@@ -56,6 +56,7 @@ import {
 import {
   Ticket,
   Users,
+  UsersRound,
   BookOpenCheck,
   Award,
   FileText,
@@ -102,6 +103,16 @@ interface Gestao {
     emAfinidade: number
     contratosAfinidade: number
     elegiveisListados: number
+  }
+  alcance: {
+    pessoas: number
+    alunos: number
+    novos: number
+    conversaram: number
+    comAtividade: number
+    concluiramAula: number
+    elegiveisAfinidade: number
+    baseTotal: number
   }
   usuarios: { total: number; comAtividade: number }
   aulas: { total: number; curso: number; preview: number; alunos: number }
@@ -774,28 +785,84 @@ export default function PainelGestaoPage() {
               />
 
               {/*
-                Os dois números são um funil, e encaixam: quem concluiu uma aula
-                necessariamente teve atividade. O terceiro degrau natural seria
-                "cadastrados no período", mas `registrationDate` chega nula em
-                82% dos alunos — um funil que comece ali mostra um sexto da
-                verdade.
+                O card mais largo da tela, e o que faltava: "quanta gente a Storm
+                tocou", que não é o mesmo que "quanta gente estudou". No
+                histórico inteiro a diferença é de 1.844 pessoas — mostrar só
+                quem concluiu aula apagava todas elas do painel.
+
+                É UNIÃO de três sinais, não soma: entrou na base, conversou, ou
+                teve atividade. Quem fez as três coisas é uma pessoa, não três.
+              */}
+              <Indicador
+                icone={UsersRound}
+                titulo="Pessoas alcançadas no período"
+                valor={numero.format(dados.alcance.pessoas)}
+                detalhe={
+                  <>
+                    Toda pessoa que a Storm tocou no período: entrou na base, conversou com
+                    o bot ou teve atividade. Contada uma vez só, mesmo que tenha feito as
+                    três coisas.
+                    {/*
+                      "Se sobrepõem" não é ressalva decorativa. Os quatro sinais
+                      não são degraus de um funil: num recorte de contratos
+                      ativos, por exemplo, deu 103 que conversaram e 105 com
+                      atividade — atividade sem mensagem na janela existe. Sem
+                      esta frase a linha se lê como funil, e um funil que SOBE
+                      no meio parece conta errada.
+                    */}
+                    <span className="mt-1 block">
+                      Dentro desses: {numero.format(dados.alcance.novos)} entraram na base no
+                      período, {numero.format(dados.alcance.conversaram)} conversaram,{' '}
+                      {numero.format(dados.alcance.comAtividade)} tiveram atividade e{' '}
+                      {numero.format(dados.alcance.concluiramAula)} concluíram ao menos uma
+                      aula. Os sinais se sobrepõem — a mesma pessoa costuma estar em vários.
+                    </span>
+                    {dados.alcance.elegiveisAfinidade > 0 && (
+                      <span className="mt-1 block">
+                        Inclui {numero.format(dados.alcance.elegiveisAfinidade)} elegível(is)
+                        de afinidade listado(s) no período que ainda não entraram — gente
+                        autorizada, com a vaga já paga, sem cadastro ainda.
+                      </span>
+                    )}
+                    {/*
+                      Só quando acrescenta algo. Em "todo o histórico" a base
+                      inteira e os "entraram no período" são o mesmo número por
+                      definição — todo mundo entrou dentro da janela —, e repetir
+                      3.387 duas vezes em frases diferentes faz o leitor procurar
+                      a diferença que não existe.
+                    */}
+                    {dados.alcance.baseTotal !== dados.alcance.novos && (
+                      <span className="mt-1 block">
+                        A base inteira deste recorte tem{' '}
+                        {numero.format(dados.alcance.baseTotal)} aluno(s) cadastrado(s), de
+                        qualquer época.
+                      </span>
+                    )}
+                  </>
+                }
+              />
+
+              {/*
+                Os números são um funil encaixado dentro do card anterior: quem
+                concluiu uma aula necessariamente teve atividade, e quem teve
+                atividade necessariamente foi alcançado.
               */}
               <Indicador
                 icone={Users}
-                titulo="Usuários únicos no período"
+                titulo="Usuários que concluíram aula"
                 valor={numero.format(dados.usuarios.total)}
                 detalhe={
                   <>
                     Pessoas que concluíram ao menos uma aula no período, contadas uma vez
-                    só.
+                    só. É o último degrau do card ao lado.
                     <span className="mt-1 block">
-                      O caminho até aqui: {numero.format(dados.usuarios.comAtividade)}{' '}
-                      mexeram no bot no período →{' '}
+                      Dos {numero.format(dados.alcance.pessoas)} alcançados,{' '}
+                      {numero.format(dados.usuarios.comAtividade)} tiveram atividade e{' '}
                       {numero.format(dados.usuarios.total)} concluíram uma aula. Os{' '}
                       {numero.format(
                         Math.max(0, dados.usuarios.comAtividade - dados.usuarios.total)
                       )}{' '}
-                      do meio abriram a conversa e não terminaram nenhuma aula.
+                      do meio começaram algo e não terminaram nenhuma aula.
                     </span>
                   </>
                 }
