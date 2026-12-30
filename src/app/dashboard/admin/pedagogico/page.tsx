@@ -459,15 +459,21 @@ export default function PainelGestaoPage() {
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
 
-  /* ── Recortes ── */
-  const [periodo, setPeriodo] = useState('30')
+  /* ── Recortes ──
+
+     A tela abre em TODO O HISTÓRICO e TODOS OS CONTRATOS, por decisão de
+     produto. Vale saber o que isso custa, porque não é de graça: a janela
+     inteira são ~670 dias e a consulta leva na casa dos 2s a frio contra o
+     RDS (~0,7s quente). Era aceitável trocar por um painel que abre vazio —
+     os recortes estreitos frequentemente não têm o que mostrar, e um gestor
+     que abre a tela e vê zeros conclui que ela quebrou.
+
+     Os padrões do backend continuam outros ('todos' no tipo, 30 dias na
+     janela): quem define a abertura é a tela, não a API. */
+  const [periodo, setPeriodo] = useState('tudo')
   const [de, setDe] = useState(diaISO(29))
   const [ate, setAte] = useState(diaISO(0))
-  /*
-    B2C é o recorte de abertura por decisão de produto, não por ser o padrão do
-    backend (lá continua 'todos').
-  */
-  const [tipo, setTipo] = useState('b2c')
+  const [tipo, setTipo] = useState('todos')
   const [vigencia, setVigencia] = useState('todos')
 
   /* ── O detalhe que abre a partir dos cards ──
@@ -582,10 +588,14 @@ export default function PainelGestaoPage() {
   const maiorUF = presencaTodas[0]?.alunos ?? 0
   const ocultasPresenca = presencaTodas.length - presencaTop.length
 
-  const rotuloPeriodo = dados
-    ? dados.periodo.tudo
-      ? `todo o histórico (${dataCurta(dados.periodo.de)} a ${dataCurta(dados.periodo.ate)})`
-      : `${dataCurta(dados.periodo.de)} a ${dataCurta(dados.periodo.ate)}`
+  /*
+    Só a faixa de datas, sem preposição nem adjetivo. O rótulo é usado em duas
+    frases diferentes, e um texto que já traga "todo o histórico" dentro de si
+    produzia "O que aconteceu DE TODO O HISTÓRICO (01/03/2025 a ...)" no
+    cabeçalho. Quem põe a moldura é cada frase.
+  */
+  const faixaDatas = dados
+    ? `${dataCurta(dados.periodo.de)} a ${dataCurta(dados.periodo.ate)}`
     : ''
 
   return (
@@ -595,7 +605,13 @@ export default function PainelGestaoPage() {
         <div className="min-w-0">
           <h1 className="text-2xl font-bold">Painel de Gestão</h1>
           <p className="text-sm text-muted-foreground">
-            {dados ? <>O que aconteceu de {rotuloPeriodo}.</> : 'A Storm inteira, por período.'}
+            {!dados ? (
+              'A Storm inteira, por período.'
+            ) : dados.periodo.tudo ? (
+              <>Todo o histórico — de {faixaDatas}.</>
+            ) : (
+              <>O que aconteceu de {faixaDatas}.</>
+            )}
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={carregar} disabled={carregando}>
@@ -1267,7 +1283,7 @@ export default function PainelGestaoPage() {
                 <DialogDescription asChild>
                   <div className="space-y-2 text-left">
                     <p>
-                      Quem concluiu o curso de {rotuloPeriodo}, em que contrato, e o último
+                      Quem concluiu o curso de {faixaDatas}, em que contrato, e o último
                       áudio que a pessoa enviou. Uma linha por pessoa.
                     </p>
                     {/*
